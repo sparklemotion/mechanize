@@ -2,7 +2,9 @@
 
 ## next / unreleased
 
-### Security
+## 2.14.3 / 2026-11-30
+
+### Security and Performance
 
 * `Mechanize::Form#build_query`, which form submission calls, no longer takes quadratic time in the number of form controls. [GHSA-wqj4-7642-gwqw](https://github.com/sparklemotion/mechanize/security/advisories/GHSA-wqj4-7642-gwqw)
 

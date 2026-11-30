@@ -20,6 +20,15 @@ class Mechanize::Form
   extend Forwardable
   extend Mechanize::ElementMatcher
 
+  # Finds every control in document order, in linear time. It is one
+  # predicate on the descendant axis because a union such as "input, textarea"
+  # makes libxml2 sort the results by comparing nodes, which takes quadratic
+  # time. Matching local-name() finds what Nokogiri's CSS search finds under
+  # HTML5 and in an XHTML default namespace.
+  CONTROLS_XPATH = "./descendant::*[" \
+    "local-name()='input' or local-name()='textarea' or local-name()='select' or " \
+    "local-name()='button' or local-name()='keygen']" # :nodoc:
+
   attr_accessor :method, :action, :name
 
   attr_reader :fields, :buttons, :file_uploads, :radiobuttons, :checkboxes
@@ -307,7 +316,7 @@ class Mechanize::Form
 
     (fields + checkboxes).reject do |f|
       f.node["disabled"] || f.node["name"] == ""
-    end.sort.each do |f|
+    end.each do |f|
       case f
       when Mechanize::Form::CheckBox
         if f.checked
@@ -344,13 +353,23 @@ class Mechanize::Form
       successful_controls << b
     }
 
-    successful_controls.sort.each do |ctrl| # DOM order
+    order_successful_controls(successful_controls).each do |ctrl|
       qval = proc_query(ctrl)
       query.push(*qval)
     end
 
     query
   end
+
+  # Orders parsed controls by the position parse recorded from CONTROLS_XPATH,
+  # which is document order. Sorting them with Field#<=> would compare
+  # Nokogiri nodes, which takes at least quadratic time. Controls added after
+  # parsing go last.
+  def order_successful_controls(controls)
+    parsed, added = controls.partition { |control| @control_positions.key?(control) }
+    parsed.sort_by { |control| @control_positions[control] } + added.sort
+  end
+  private :order_successful_controls
 
   # This method adds an index to all fields that have Hash nodes. This
   # enables field sorting to maintain order.
@@ -582,66 +601,72 @@ class Mechanize::Form
     @file_uploads = []
     @radiobuttons = []
     @checkboxes   = []
+    @control_positions = {}.compare_by_identity
 
-    # Find all input tags
-    @node.search('input').each do |node|
-      type = (node['type'] || 'text').downcase
-      name = node['name']
-      next if name.nil? && !%w[submit button image].include?(type)
-      case type
-      when 'radio'
-        @radiobuttons << RadioButton.new(node, self)
-      when 'checkbox'
-        @checkboxes << CheckBox.new(node, self)
-      when 'file'
-        @file_uploads << FileUpload.new(node, nil)
-      when 'submit'
-        @buttons << Submit.new(node)
-      when 'button'
-        @buttons << Button.new(node)
-      when 'reset'
-        @buttons << Reset.new(node)
-      when 'image'
-        @buttons << ImageButton.new(node)
-      when 'hidden'
-        @fields << Hidden.new(node, node['value'] || '')
-      when 'text'
-        @fields << Text.new(node, node['value'] || '')
+    # The collections list input controls before the other tags, so collect
+    # the other tags here and append them after the loop.
+    textareas = []
+    selects = []
+    keygens = []
+    button_tags = []
+
+    @node.search(CONTROLS_XPATH).each do |node|
+      case node.name
+      when 'input'
+        type = (node['type'] || 'text').downcase
+        name = node['name']
+        next if name.nil? && !%w[submit button image].include?(type)
+        case type
+        when 'radio'
+          add_control @radiobuttons, RadioButton.new(node, self)
+        when 'checkbox'
+          add_control @checkboxes, CheckBox.new(node, self)
+        when 'file'
+          add_control @file_uploads, FileUpload.new(node, nil)
+        when 'submit'
+          add_control @buttons, Submit.new(node)
+        when 'button'
+          add_control @buttons, Button.new(node)
+        when 'reset'
+          add_control @buttons, Reset.new(node)
+        when 'image'
+          add_control @buttons, ImageButton.new(node)
+        when 'hidden'
+          add_control @fields, Hidden.new(node, node['value'] || '')
+        when 'text'
+          add_control @fields, Text.new(node, node['value'] || '')
+        when 'textarea'
+          add_control @fields, Textarea.new(node, node['value'] || '')
+        else
+          add_control @fields, Field.new(node, node['value'] || '')
+        end
       when 'textarea'
-        @fields << Textarea.new(node, node['value'] || '')
-      else
-        @fields << Field.new(node, node['value'] || '')
+        next unless node['name']
+        add_control textareas, Textarea.new(node, node.inner_text)
+      when 'select'
+        next unless node['name']
+        if node.has_attribute? 'multiple'
+          add_control selects, MultiSelectList.new(node)
+        else
+          add_control selects, SelectList.new(node)
+        end
+      when 'button'
+        # FIXME: what can I do with the reset buttons?
+        type = (node['type'] || 'submit').downcase
+        next if type == 'reset'
+        add_control button_tags, Button.new(node)
+      when 'keygen'
+        add_control keygens, Keygen.new(node, node['value'] || '')
       end
     end
 
-    # Find all textarea tags
-    @node.search('textarea').each do |node|
-      next unless node['name']
-      @fields << Textarea.new(node, node.inner_text)
-    end
+    @fields.concat(textareas, selects, keygens)
+    @buttons.concat(button_tags)
+  end
 
-    # Find all select tags
-    @node.search('select').each do |node|
-      next unless node['name']
-      if node.has_attribute? 'multiple'
-        @fields << MultiSelectList.new(node)
-      else
-        @fields << SelectList.new(node)
-      end
-    end
-
-    # Find all submit button tags
-    # FIXME: what can I do with the reset buttons?
-    @node.search('button').each do |node|
-      type = (node['type'] || 'submit').downcase
-      next if type == 'reset'
-      @buttons << Button.new(node)
-    end
-
-    # Find all keygen tags
-    @node.search('keygen').each do |node|
-      @fields << Keygen.new(node, node['value'] || '')
-    end
+  def add_control(list, control)
+    @control_positions[control] = @control_positions.size
+    list << control
   end
 
   def rand_string(len = 10)

@@ -78,6 +78,110 @@ class TestMechanizeForm < Mechanize::TestCase
     assert_equal [], form.build_query
   end
 
+  def test_build_query_detached_form_node
+    form_node = Nokogiri::HTML::DocumentFragment.parse(<<-HTML).at('form').unlink
+<form>
+  <textarea name="a">A</textarea>
+  <input name="b" value="B">
+</form>
+    HTML
+    form = Mechanize::Form.new form_node, @mech, @page
+
+    assert_equal [%w[a A], %w[b B]], form.build_query
+  end
+
+  def test_build_query_document_order
+    page = html_page <<-BODY
+<form>
+  <textarea name="a">A</textarea>
+  <div><input name="b" value="B"></div>
+  <select name="c"><option value="C" selected>C</option></select>
+  <input type="checkbox" name="d" value="D" checked>
+  <input type="radio" name="e" value="E" checked>
+  <div><div><input name="f" value="F"></div></div>
+  <input type="submit" name="g" value="G">
+</form>
+    BODY
+    form = page.forms.first
+    form.add_button_to_query form.buttons.first
+
+    assert_equal [%w[a A], %w[b B], %w[c C], %w[d D], %w[e E], %w[f F], %w[g G]],
+                 form.build_query
+  end
+
+  def test_build_query_document_order_hash_field_last
+    page = html_page <<-BODY
+<form>
+  <textarea name="a">A</textarea>
+  <input name="b" value="B">
+</form>
+    BODY
+    form = page.forms.first
+    form['c'] = 'C'
+
+    assert_equal [%w[a A], %w[b B], %w[c C]], form.build_query
+  end
+
+  def test_build_query_document_order_button_from_another_form
+    page = html_page <<-BODY
+<form>
+  <textarea name="a">A</textarea>
+  <input name="b" value="B">
+</form>
+<form>
+  <input type="submit" name="c" value="C">
+</form>
+    BODY
+    form, other_form = page.forms
+    form.add_button_to_query other_form.buttons.first
+
+    assert_equal [%w[a A], %w[b B], %w[c C]], form.build_query
+  end
+
+  def test_fields_list_inputs_first
+    page = html_page <<-BODY
+<form>
+  <select name="a"><option value="A" selected>A</option></select>
+  <textarea name="b">B</textarea>
+  <input name="c" value="C">
+</form>
+    BODY
+    form = page.forms.first
+
+    assert_equal %w[c b a], form.fields.map(&:name)
+    assert_equal [%w[a A], %w[b B], %w[c C]], form.build_query
+  end
+
+  def test_build_query_xhtml_namespace
+    html = Nokogiri::XML <<-XML
+<form xmlns="http://www.w3.org/1999/xhtml">
+  <textarea name="a">A</textarea>
+  <input name="b" value="B"/>
+</form>
+    XML
+    form = Mechanize::Form.new html.root, @mech, @page
+
+    assert_equal [%w[a A], %w[b B]], form.build_query
+  end
+
+  def test_build_query_does_not_compare_nodes
+    page = html_page <<-BODY
+<form>
+  <input name="a" value="A">
+  <input name="b" value="B">
+  <input name="c" value="C">
+</form>
+    BODY
+    form = page.forms.first
+    form.fields.each do |field|
+      field.node.define_singleton_method(:<=>) do |_other|
+        raise "build_query must not compare nodes"
+      end
+    end
+
+    assert_equal [%w[a A], %w[b B], %w[c C]], form.build_query
+  end
+
   def test_build_query_radio_button_duplicate
     html = Nokogiri::HTML <<-HTML
 <form>

@@ -2,6 +2,10 @@
 
 ## next / unreleased
 
+### Fixed
+
+* `Mechanize::Page#forms` no longer raises `TypeError` for a `<keygen>` without a `challenge` attribute. The challenge defaults to the empty string, as in the HTML standard that defined `<keygen>`.
+
 ## 2.14.3 / 2026-11-30
 
 ### Security and Performance

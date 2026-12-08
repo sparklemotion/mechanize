@@ -30,5 +30,20 @@ class TestMechanizeFormKeygen < Mechanize::TestCase
     assert spki.verify(@keygen.key.public_key)
   end
 
+  def test_no_challenge
+    keygen = Mechanize::Form::Keygen.new node('keygen', 'name' => 'userkey')
+
+    assert_nil keygen.challenge
+    assert keygen.key.private?, "Not a private key"
+    assert_equal "", OpenSSL::Netscape::SPKI.new(keygen.value).challenge
+  end
+
+  def test_no_challenge_in_page_forms
+    page = html_page '<form><keygen name="userkey"></form>'
+
+    assert_equal 1, page.forms.length
+    assert_kind_of Mechanize::Form::Keygen, page.forms.first.field_with(name: 'userkey')
+  end
+
 end
 

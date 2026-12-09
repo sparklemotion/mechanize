@@ -4,6 +4,7 @@
 
 ### Fixed
 
+* `Mechanize::Page#forms` no longer raises `TypeError` for a `<keygen>` without a `challenge` attribute. The challenge defaults to the empty string, as in the HTML standard that defined `<keygen>`.
 * Loading Mechanize with Ruby warnings enabled no longer warns about cookie APIs. Calls to deprecated cookie methods still emit their migration warnings. (#674)
 
 ## 2.14.3 / 2026-11-30

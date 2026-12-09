@@ -2,6 +2,10 @@
 
 ## next / unreleased
 
+### Fixed
+
+* Loading Mechanize with Ruby warnings enabled no longer warns about cookie APIs. Calls to deprecated cookie methods still emit their migration warnings. (#674)
+
 ## 2.14.3 / 2026-11-30
 
 ### Security and Performance

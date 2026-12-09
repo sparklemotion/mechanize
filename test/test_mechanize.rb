@@ -2,6 +2,7 @@
 # frozen_string_literal: true
 
 require 'mechanize/test_case'
+require 'open3'
 
 class TestMechanize < Mechanize::TestCase
 
@@ -14,6 +15,15 @@ class TestMechanize < Mechanize::TestCase
     @res = Net::HTTPOK.allocate
     @res.instance_variable_set :@code, 200
     @res.instance_variable_set :@header, {}
+  end
+
+  def test_require_with_verbose_does_not_warn_about_cookies
+    lib = File.expand_path('../lib', __dir__)
+    _, warnings, status = Open3.capture3(RbConfig.ruby, '-w', '-I', lib,
+                                         '-e', 'require "mechanize"')
+
+    assert_predicate status, :success?, warnings
+    refute_match(/mechanize\/cookie.*will be deprecated/, warnings)
   end
 
   def test_back

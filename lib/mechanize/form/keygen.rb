@@ -17,7 +17,7 @@ class Mechanize::Form::Keygen < Mechanize::Form::Field
     @challenge = node['challenge']
 
     @spki = OpenSSL::Netscape::SPKI.new
-    @spki.challenge = @challenge
+    @spki.challenge = @challenge.to_s
 
     @key = nil
     generate_key if value.nil? || value.empty?

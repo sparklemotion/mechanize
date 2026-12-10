@@ -18,6 +18,13 @@ class Mechanize::Page < Mechanize::File
     'content-type' => 'text/html',
   }.freeze
 
+  # Finds every form that is not nested inside another form. Browsers ignore
+  # a <form> start tag inside an open form, so a nested form's controls
+  # belong to the outermost form. Matching local-name(), as
+  # Mechanize::Form::CONTROLS_XPATH does, finds forms under HTML5 and in an
+  # XHTML default namespace.
+  FORMS_XPATH = "//*[local-name()='form'][not(ancestor::*[local-name()='form'])]" # :nodoc:
+
   attr_accessor :mech
 
   ##
@@ -502,9 +509,13 @@ class Mechanize::Page < Mechanize::File
   end
 
   ##
-  # Return a list of all form tags
+  # Return a list of all form tags.
+  #
+  # A form nested inside another form is not returned on its own: like a
+  # browser, which ignores a <form> start tag inside an open form, the
+  # outermost form owns the nested form's controls.
   def forms
-    @forms ||= search('form').map do |html_form|
+    @forms ||= search(FORMS_XPATH).map do |html_form|
       form = Mechanize::Form.new(html_form, @mech, self)
       form.action ||= @uri.to_s
       form

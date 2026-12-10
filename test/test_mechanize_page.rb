@@ -158,6 +158,41 @@ class TestMechanizePage < Mechanize::TestCase
     assert_equal page.links.first.href, "foo.html"
   end
 
+  def test_forms_nested
+    page = html_page <<-BODY
+<form action="/outer"><input name="a">
+  <div><form action="/middle"><input name="b">
+    <div><form action="/inner"><input name="c"></form></div>
+  </form></div>
+</form>
+<form action="/sibling"><input name="d"></form>
+    BODY
+
+    # Browsers ignore a <form> start tag inside an open form, so the outer
+    # form owns every control and the nested forms are not forms of their own.
+    assert_equal %w[/outer /sibling], page.forms.map(&:action)
+    assert_equal %w[a b c], page.forms.first.keys
+    assert_equal %w[d], page.forms.last.keys
+  end
+
+  def test_forms_nested_xhtml_namespace
+    @mech.html_parser = Nokogiri::XML
+    page = html_page <<-BODY
+<html xmlns="http://www.w3.org/1999/xhtml"><body>
+<form action="/outer"><input name="a"/>
+  <div><form action="/inner"><input name="b"/></form></div>
+</form>
+<form action="/sibling"><input name="c"/></form>
+</body></html>
+    BODY
+
+    assert_equal %w[/outer /sibling], page.forms.map(&:action)
+    assert_equal %w[a b], page.forms.first.keys
+    assert_equal %w[c], page.forms.last.keys
+  ensure
+    @mech.html_parser = Mechanize.html_parser
+  end
+
   def test_parser_no_attributes
     page = html_page <<-BODY
 <html>

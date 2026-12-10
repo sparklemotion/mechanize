@@ -6,6 +6,7 @@
 
 * `Mechanize::Page#forms` no longer raises `TypeError` for a `<keygen>` without a `challenge` attribute. The challenge defaults to the empty string, as in the HTML standard that defined `<keygen>`.
 * Loading Mechanize with Ruby warnings enabled no longer warns about cookie APIs. Calls to deprecated cookie methods still emit their migration warnings. (#686) @anlonely
+* `Mechanize::Page#forms` no longer returns a form nested inside another form. Browsers ignore a `<form>` start tag inside an open form, so the outermost form owns the nested form's controls. Previously each enclosing form also collected every control of the forms nested in it, so a page with deeply nested forms created a field per control per level of nesting.
 
 ## 2.14.3 / 2026-11-30
 

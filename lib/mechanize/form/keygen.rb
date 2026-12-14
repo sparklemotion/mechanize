@@ -1,16 +1,13 @@
 # frozen_string_literal: true
 ##
 # This class represents a keygen (public / private key generator) found in a
-# Form. The field will automatically generate a key pair and compute its own
-# value to match the challenge. Call key to access the public/private key
-# pair.
+# Form. When the field has no value, it generates a key pair and computes its
+# own value to match the challenge the first time its value or key is read.
+# Call key to access the public/private key pair.
 
 class Mechanize::Form::Keygen < Mechanize::Form::Field
   # The challenge for this <keygen>.
   attr_reader :challenge
-
-  # The key associated with this <keygen> tag.
-  attr_reader :key
 
   def initialize(node, value = nil)
     super
@@ -20,7 +17,24 @@ class Mechanize::Form::Keygen < Mechanize::Form::Field
     @spki.challenge = @challenge.to_s
 
     @key = nil
-    generate_key if value.nil? || value.empty?
+  end
+
+  # The key associated with this <keygen> tag. When the field has no value,
+  # the first call generates it.
+  def key
+    generate_key if needs_key?
+    @key
+  end
+
+  # The value of this field. When the field has no value, the first call
+  # generates a key pair and returns the signed public key and challenge.
+  def value
+    generate_key if needs_key?
+    @value
+  end
+
+  def query_value
+    [[@name, value || '']]
   end
 
   # Generates a key pair and sets the field's value.
@@ -31,5 +45,10 @@ class Mechanize::Form::Keygen < Mechanize::Form::Field
     @spki.sign @key, OpenSSL::Digest::MD5.new
     self.value = @spki.to_pem
   end
-end
 
+  private
+
+  def needs_key?
+    @key.nil? && (@value.nil? || @value.empty?)
+  end
+end

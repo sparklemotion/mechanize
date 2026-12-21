@@ -169,6 +169,23 @@ class TestMechanizePageImage < Mechanize::TestCase
     assert_match(/insecure request for a file URI/, error.message)
   end
 
+  def test_fetch_relative_src_from_http_page_with_file_referer
+    page = html_page '<img src="./button.jpg">'
+    file_page = Mechanize::Page.new URI('file:///nonexistent/'), nil, '', 200, @mech
+
+    page.images.first.fetch [], file_page
+
+    assert_equal '/button.jpg', requests.first.path
+  end
+
+  def test_fetch_relative_src_from_uriless_page_with_explicit_referer
+    page = Mechanize::Page.new nil, nil, '<img src="./button.jpg">', 200, @mech
+
+    page.images.first.fetch [], 'http://example/'
+
+    assert_equal '/button.jpg', requests.first.path
+  end
+
   def test_fetch_file_src_from_https_page
     page = html_page %Q(<img src="file://#{File.expand_path __FILE__}">)
     page.uri = URI 'https://example/'

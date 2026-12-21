@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # frozen_string_literal: true
 require 'mechanize/test_case'
+require 'timeout'
 
 # tests for Page encoding and charset and parsing
 
@@ -116,6 +117,58 @@ class TestMechanizePageEncoding < Mechanize::TestCase
     body = '<meta http-equiv = "Content-Type" content = "text/html; charset=iso-8859-1">'
     charsets = Mechanize::Page.meta_charset(body)
     assert_equal ["iso-8859-1"], charsets
+  end
+
+  def test_page_meta_charset_attribute
+    assert_equal ["UTF-8"], Mechanize::Page.meta_charset('<meta charset="UTF-8">')
+    assert_equal ["UTF-8"], Mechanize::Page.meta_charset("<meta charset='UTF-8' />")
+  end
+
+  def test_page_meta_charset_attribute_ends_at_its_closing_quote
+    body = '<meta charset="UTF-8" name="x">'
+    assert_equal ["UTF-8"], Mechanize::Page.meta_charset(body)
+  end
+
+  def test_page_meta_charset_attribute_strips_whitespace
+    assert_equal ["UTF-8"], Mechanize::Page.meta_charset('<meta charset=" UTF-8 ">')
+  end
+
+  def test_page_meta_charset_ignores_empty_attribute
+    assert_empty Mechanize::Page.meta_charset('<meta charset=" ">')
+  end
+
+  def test_page_meta_charset_reads_only_the_first_1024_bytes
+    meta = '<meta charset="UTF-8">'
+
+    assert_equal ["UTF-8"], Mechanize::Page.meta_charset("#{" " * (1024 - meta.length)}#{meta}")
+    assert_empty Mechanize::Page.meta_charset("#{" " * (1025 - meta.length)}#{meta}")
+  end
+
+  def test_page_meta_charset_counts_bytes_not_characters
+    assert_empty Mechanize::Page.meta_charset("#{"é" * 512}<meta charset=\"UTF-8\">")
+  end
+
+  def test_page_meta_charset_with_a_character_split_at_1024_bytes
+    assert_empty Mechanize::Page.meta_charset("x#{"é" * 600}")
+  end
+
+  def test_page_meta_charset_finishes_within_a_second_on_hostile_input
+    ["<meta charset=\"#{" " * 1000}x>",
+     "<meta charset=#{" " * 1000}x>",
+     "<meta " * 100_000].each do |body|
+      Timeout.timeout(1) { Mechanize::Page.meta_charset(body) }
+    end
+  end
+
+  def test_page_meta_content_type_reads_only_the_first_1024_bytes
+    meta = '<meta http-equiv="content-type" content="text/html">'
+
+    assert_equal "text/html", Mechanize::Page.meta_content_type("#{" " * (1024 - meta.length)}#{meta}")
+    assert_nil Mechanize::Page.meta_content_type("#{" " * (1025 - meta.length)}#{meta}")
+  end
+
+  def test_page_meta_content_type_finishes_within_a_second_on_hostile_input
+    Timeout.timeout(1) { Mechanize::Page.meta_content_type("<meta " * 100_000) }
   end
 
   def test_meta_charset

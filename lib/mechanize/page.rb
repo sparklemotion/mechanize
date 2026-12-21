@@ -593,13 +593,13 @@ class Mechanize::Page < Mechanize::File
   end
 
   ##
-  # Retrieves all charsets from +meta+ tags in +body+
+  # Retrieves all charsets from +meta+ tags in the first 1024 bytes of +body+
 
   def self.meta_charset body
-    # HACK use .map
-    body.scan(/<meta .*?>/i).map do |meta|
-      if meta =~ /charset\s*=\s*(["'])?\s*(.+)\s*\1/i then
-        $2
+    meta_tags(body).map do |meta|
+      if meta =~ /charset\s*=\s*(?:"([^"]*)"|'([^']*)')/i then
+        m_charset = ($1 || $2).strip
+        m_charset unless m_charset.empty?
       elsif meta =~ /http-equiv\s*=\s*(["'])?content-type\1/i then
         meta =~ /content\s*=\s*(["'])?(.*?)\1/i
 
@@ -611,10 +611,11 @@ class Mechanize::Page < Mechanize::File
   end
 
   ##
-  # Retrieves the last <tt>content-type</tt> set by a +meta+ tag in +body+
+  # Retrieves the last <tt>content-type</tt> set by a +meta+ tag in the first
+  # 1024 bytes of +body+
 
   def self.meta_content_type body
-    body.scan(/<meta .*?>/i).reverse.map do |meta|
+    meta_tags(body).reverse.map do |meta|
       if meta =~ /http-equiv\s*=\s*(["'])?content-type\1/i then
         meta =~ /content=(["'])?(.*?)\1/i
 
@@ -624,6 +625,11 @@ class Mechanize::Page < Mechanize::File
 
     nil
   end
+
+  def self.meta_tags body
+    body.byteslice(0, 1024).b.scan(/<meta .*?>/i)
+  end
+  private_class_method :meta_tags
 
   private
 

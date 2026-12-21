@@ -6,6 +6,7 @@
 
 * `Mechanize::Page#forms` no longer raises `TypeError` for a `<keygen>` without a `challenge` attribute. The challenge defaults to the empty string, as in the HTML standard that defined `<keygen>`.
 * Loading Mechanize with Ruby warnings enabled no longer warns about cookie APIs. Calls to deprecated cookie methods still emit their migration warnings. (#686) @anlonely
+* Mechanize has rejected redirects from non-file URLs to `file://` URLs since v2.7.4. It now also raises `Mechanize::Error` when a link, form action, image or frame on a page from a non-file URL points to a `file://` URL, including through a relative URL resolved against `<base href>`. `Mechanize#get` called with no referer still fetches a `file://` URL that the application passes in. `#head`, `#delete`, `#post` and `#put` now raise for a `file://` URL while the current page is from a non-file URL. `Page::Image#fetch` resolves a relative `src` against the image's page even when the caller passes a referer. (#690)
 
 ## 2.14.3 / 2026-11-30
 

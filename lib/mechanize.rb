@@ -359,7 +359,7 @@ class Mechanize
         end
       end
       if link.noreferrer?
-        href = @agent.resolve(link.href, link.page || current_page)
+        href = @agent.secure_resolve!(link.href, link.page || current_page)
         referer = Page.new
       else
         href = link.href
@@ -461,7 +461,7 @@ class Mechanize
     method = :get
 
     referer ||=
-      if uri.to_s =~ %r{\Ahttps?://}
+      if uri.to_s =~ %r{\Ahttps?://|\A\s*(?i:file):}
         Page.new
       else
         current_page || Page.new

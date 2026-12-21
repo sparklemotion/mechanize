@@ -202,6 +202,56 @@ class TestMechanize < Mechanize::TestCase
     assert_nil requests.first['referer']
   end
 
+  def test_click_link_to_file_uri_from_http_page
+    link = node 'a', 'href' => "file://#{File.expand_path __FILE__}"
+    link = Mechanize::Page::Link.new link, @mech, fake_page
+
+    error = assert_raises Mechanize::Error do
+      @mech.click link
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
+  def test_click_link_noreferrer_to_file_uri_from_http_page
+    link = node 'a', 'href' => "file://#{File.expand_path __FILE__}", 'rel' => 'noreferrer'
+    link = Mechanize::Page::Link.new link, @mech, fake_page
+
+    error = assert_raises Mechanize::Error do
+      @mech.click link
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
+  def test_click_link_relative_to_file_base_from_http_page
+    page = html_page <<-BODY
+<base href="file://#{File.dirname File.expand_path __FILE__}/">
+<a href="#{File.basename __FILE__}">this</a>
+    BODY
+
+    error = assert_raises Mechanize::Error do
+      page.links.first.click
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
+  def test_click_link_to_file_uri_from_file_page
+    page = @mech.get "file://#{File.expand_path '../htdocs/dir with spaces/foo.html', __FILE__}"
+    link = node 'a', 'href' => "file://#{File.expand_path __FILE__}"
+    link = Mechanize::Page::Link.new link, @mech, page
+
+    assert_equal File.binread(__FILE__), @mech.click(link).body
+  end
+
+  def test_click_frame_to_file_uri_from_http_page
+    frame = node 'frame', 'src' => "file://#{File.expand_path __FILE__}"
+    frame = Mechanize::Page::Frame.new frame, @mech, fake_page
+
+    error = assert_raises Mechanize::Error do
+      frame.content
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
   def test_click_link_rel_nofollow
     page = html_page <<-BODY
 <p>You can follow <a href="/index.html">this link</a>
@@ -1045,6 +1095,25 @@ but not <a href="/" rel="me nofollow">this</a>!
     assert @mech.get(uri)
   end
 
+  def test_get_file_uri_while_on_http_page
+    @mech.get 'http://localhost/index.html'
+
+    page = @mech.get "file://#{File.expand_path __FILE__}"
+
+    assert_equal File.binread(__FILE__), page.body
+  end
+
+  def test_get_file_uri_spellings_while_on_http_page
+    @mech.get 'http://localhost/index.html'
+    path = File.expand_path __FILE__
+
+    ["FILE://#{path}", "file:#{path}", " file://#{path} ", URI("file://#{path}")].each do |uri|
+      @mech.transact do
+        assert_equal File.binread(__FILE__), @mech.get(uri).body, uri.inspect
+      end
+    end
+  end
+
   def test_referer
     host_path = "localhost/tc_referer.html?t=1"
     ['http', 'https'].each { |proto|
@@ -1238,6 +1307,26 @@ but not <a href="/" rel="me nofollow">this</a>!
     @mech.submit form
 
     assert_equal '/', requests.first.path
+  end
+
+  def test_submit_get_to_file_uri_from_http_page
+    form = node 'form', 'method' => 'GET', 'action' => "file://#{File.expand_path __FILE__}"
+    form = Mechanize::Form.new form, @mech, fake_page
+
+    error = assert_raises Mechanize::Error do
+      @mech.submit form
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
+  def test_submit_post_to_file_uri_from_http_page
+    form = node 'form', 'method' => 'POST', 'action' => "file://#{File.expand_path __FILE__}"
+    form = Mechanize::Form.new form, @mech, fake_page
+
+    error = assert_raises Mechanize::Error do
+      @mech.submit form
+    end
+    assert_match(/insecure request for a file URI/, error.message)
   end
 
   def test_submit_headers

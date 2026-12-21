@@ -262,7 +262,7 @@ class Mechanize::HTTP::Agent
     headers = merge_request_headers headers if apply_request_headers
 
     referer_uri = referer ? referer.uri : nil
-    uri         = resolve uri, referer
+    uri         = secure_resolve! uri, referer
     uri, params = resolve_parameters uri, method, params
     request     = http_request uri, method, params
     connection  = connection_for uri
@@ -814,7 +814,7 @@ class Mechanize::HTTP::Agent
     if (referer_uri = referer && referer.uri) &&
        referer_uri.scheme != 'file'.freeze &&
        new_uri.scheme == 'file'.freeze
-      raise Mechanize::Error, "insecure redirect to a file URI"
+      raise Mechanize::Error, "insecure request for a file URI from a non-file page"
     end
 
     new_uri

@@ -81,6 +81,7 @@ class Mechanize::Page::Image
   #   img.fetch(nil, my_referer_uri_or_page)
 
   def fetch parameters = [], referer = nil, headers = {}
+    mech.agent.secure_resolve! src, page
     mech.get src, parameters, referer || image_referer, headers
   end
 

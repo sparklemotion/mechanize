@@ -207,6 +207,15 @@ class TestMechanizeHttpAgent < Mechanize::TestCase
     assert_kind_of Mechanize::Page, page
   end
 
+  def test_fetch_file_uri_from_http_referer
+    uri = URI.parse "file://#{File.expand_path __FILE__}"
+
+    error = assert_raises Mechanize::Error do
+      @agent.fetch uri, :get, {}, [], page('http://example/referer')
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
   def test_fetch_head_gzip
     uri = @uri + '/gzip?file=index.html'
 

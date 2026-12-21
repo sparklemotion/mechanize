@@ -151,6 +151,34 @@ class TestMechanizePageImage < Mechanize::TestCase
     assert_nil requests.first['Referer']
   end
 
+  def test_fetch_file_src_from_http_page
+    page = html_page %Q(<img src="file://#{File.expand_path __FILE__}">)
+
+    error = assert_raises Mechanize::Error do
+      page.images.first.fetch
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
+  def test_fetch_file_src_from_http_page_with_explicit_referer
+    page = html_page %Q(<img src="file://#{File.expand_path __FILE__}">)
+
+    error = assert_raises Mechanize::Error do
+      page.images.first.fetch [], Mechanize::Page.new
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
+  def test_fetch_file_src_from_https_page
+    page = html_page %Q(<img src="file://#{File.expand_path __FILE__}">)
+    page.uri = URI 'https://example/'
+
+    error = assert_raises Mechanize::Error do
+      page.images.first.fetch
+    end
+    assert_match(/insecure request for a file URI/, error.message)
+  end
+
   def test_image_referer_http_page_abs_src
     page = html_page '<img src="http://localhost/button.jpg">'
 

@@ -2,6 +2,10 @@
 
 ## next / unreleased
 
+### Security
+
+* A malicious server can no longer stall `Mechanize#get` with a small HTML response that makes `Mechanize::Page.meta_charset` backtrack. `Page.meta_charset` and `Page.meta_content_type` now read meta tags only from the first 1024 bytes of the body, as browsers do. Quoted `charset` values now stop at the closing quote and have surrounding whitespace removed. [GHSA-cgxh-x43g-5mw8](https://github.com/sparklemotion/mechanize/security/advisories/GHSA-cgxh-x43g-5mw8)
+
 ### Fixed
 
 * `Mechanize::Page#forms` no longer raises `TypeError` for a `<keygen>` without a `challenge` attribute. The challenge defaults to the empty string, as in the HTML standard that defined `<keygen>`.

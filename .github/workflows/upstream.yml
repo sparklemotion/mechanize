@@ -25,6 +25,9 @@ jobs:
       matrix:
         ruby-version: ["head", "truffleruby-head"]
     runs-on: ubuntu-latest
+    env:
+      # TruffleRuby loads RubyGems lazily, which breaks the `require "rubygems/version"` in brotli's extconf.rb
+      RUBYOPT: "-rrubygems"
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1

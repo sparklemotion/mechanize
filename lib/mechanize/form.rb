@@ -328,7 +328,7 @@ class Mechanize::Form
     end
 
     radio_groups = {}
-    radiobuttons.each do |f|
+    radiobuttons.reject { |f| f.node["disabled"] }.each do |f|
       fname = from_native_charset(f.name)
       radio_groups[fname] ||= []
       radio_groups[fname] << f
@@ -429,7 +429,7 @@ class Mechanize::Form
         end
       end
 
-      @file_uploads.each do |f|
+      @file_uploads.reject { |f| f.node["disabled"] }.each do |f|
         data << delimiter
         file_to_multipart(f, data)
       end

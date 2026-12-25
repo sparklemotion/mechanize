@@ -1098,6 +1098,30 @@ class TestMechanizeForm < Mechanize::TestCase
     assert_empty page.links
   end
 
+  def test_build_query_radio_button_disabled
+    page = html_page <<-BODY
+<form method="post" action="/form_post">
+  <input type="radio" name="plan" value="old" checked disabled />
+  <input type="radio" name="plan" value="new" checked />
+</form>
+    BODY
+
+    assert_equal [%w[plan new]], page.forms.first.build_query
+  end
+
+  def test_request_data_file_upload_disabled
+    page = html_page <<-BODY
+<form method="post" action="/form_post" enctype="multipart/form-data">
+  <input type="file" name="upload" disabled />
+  <input type="file" name="photo" />
+</form>
+    BODY
+    data = page.forms.first.request_data
+
+    refute_match 'name="upload"', data
+    assert_match 'name="photo"', data
+  end
+
   def test_form_built_from_array_post
     submitted = @mech.post(
       'http://example/form_post',

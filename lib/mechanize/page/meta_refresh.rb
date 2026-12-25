@@ -22,8 +22,11 @@ class Mechanize::Page::MetaRefresh < Mechanize::Page::Link
   #
   #   $1:: delay
   #   $3:: url
+  #
+  # The anchor at the start and the possessive quantifiers keep the match time
+  # linear in the length of the value.
 
-  CONTENT_REGEXP = /^\s*(\d+\.?\d*)\s*(?:;(?:\s*url\s*=\s*(['"]?)(\S*)\2)?\s*)?$/i
+  CONTENT_REGEXP = /\A\s*+(\d++\.?+\d*+)\s*+(?:;\s*+(?:url\s*+=\s*+(['"]?)(\S*)\2\s*+)?)?\z/i
 
   ##
   # Regexp of unsafe URI characters that excludes % for Issue #177

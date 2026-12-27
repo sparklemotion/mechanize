@@ -813,6 +813,29 @@ Use of #auth and #basic_auth are deprecated due to a security vulnerability.
   end
 
   ##
+  # Ignore HTML meta refresh and HTTP Refresh delays above this many seconds.
+  # Defaults to nil (no limit).
+
+  def max_meta_refresh_delay
+    @agent.max_meta_refresh_delay
+  end
+
+  def max_meta_refresh_delay= seconds
+    @agent.max_meta_refresh_delay = seconds
+  end
+
+  ##
+  # Wait for the specified delay before following a refresh. Defaults to true.
+
+  def wait_for_meta_refresh
+    @agent.wait_for_meta_refresh
+  end
+
+  def wait_for_meta_refresh= wait
+    @agent.wait_for_meta_refresh = wait
+  end
+
+  ##
   # Is gzip compression of responses enabled?
 
   def gzip_enabled

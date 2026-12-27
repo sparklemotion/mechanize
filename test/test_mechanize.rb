@@ -680,6 +680,28 @@ but not <a href="/" rel="me nofollow">this</a>!
     assert_equal [1], @mech.agent.slept
   end
 
+  def test_get_http_refresh_without_waiting
+    @mech.follow_meta_refresh = true
+    @mech.wait_for_meta_refresh = false
+    @mech.max_meta_refresh_delay = 2
+
+    @mech.agent.stub :sleep, proc { flunk 'unexpected wait' } do
+      page = @mech.get('http://example/http_refresh?refresh_time=2')
+      assert_equal 'http://example/', page.uri.to_s
+    end
+  end
+
+  def test_get_http_refresh_over_delay_limit
+    @mech.follow_meta_refresh = true
+    @mech.max_meta_refresh_delay = 2
+    url = 'http://example/http_refresh?refresh_time=3'
+
+    @mech.agent.stub :sleep, proc { flunk 'unexpected wait' } do
+      assert_equal url, @mech.get(url).uri.to_s
+      assert_equal 1, @mech.history.length
+    end
+  end
+
   def test_get_http_refresh_disabled
     page = @mech.get('http://localhost/http_refresh?refresh_time=0')
     assert_equal('http://localhost/http_refresh?refresh_time=0', page.uri.to_s)

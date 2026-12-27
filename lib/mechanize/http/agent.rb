@@ -68,6 +68,8 @@ class Mechanize::HTTP::Agent
   # Defaults to false to prevent infinite refresh loops.
   attr_accessor :follow_meta_refresh_self
 
+  attr_accessor :max_meta_refresh_delay, :wait_for_meta_refresh
+
   # Controls how this agent deals with redirects.  The following values are
   # allowed:
   #
@@ -154,6 +156,8 @@ class Mechanize::HTTP::Agent
     @cookie_jar               = Mechanize::CookieJar.new
     @follow_meta_refresh      = false
     @follow_meta_refresh_self = false
+    @wait_for_meta_refresh    = true
+    @max_meta_refresh_delay   = nil
     @gzip_enabled             = true
     @history                  = Mechanize::History.new
     @ignore_bad_chunking      = false
@@ -1006,12 +1010,14 @@ class Mechanize::HTTP::Agent
   def response_follow_meta_refresh response, uri, page, redirects, headers = {}
     delay, new_url = get_meta_refresh(response, uri, page)
     return nil unless delay
+    return nil if @max_meta_refresh_delay && delay > @max_meta_refresh_delay
+
     new_url = new_url ? secure_resolve!(new_url, page) : uri
 
     raise Mechanize::RedirectLimitReachedError.new(page, redirects) if
       redirects + 1 > @redirection_limit
 
-    sleep delay
+    sleep delay if @wait_for_meta_refresh
     @history.push(page, page.uri)
 
     headers = headers.dup

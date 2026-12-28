@@ -158,7 +158,7 @@ class TestUserAgentAliases < Mechanize::TestCase
   end
 
   # Fails when AGENT_ALIASES in lib/mechanize.rb is reformatted so that its
-  # entries can no longer be found, before the scheduled workflow fails.
+  # entries can no longer be found.
   def test_rewrite_aliases_mechanize_rb
     source = File.read UserAgentAliases::DEFAULT_PATH
 
@@ -174,18 +174,6 @@ class TestUserAgentAliases < Mechanize::TestCase
 
   def test_rewrite_aliases_backslash
     assert_invalid_user_agent 'Mozilla/5.0 x\\'
-  end
-
-  def test_rewrite_aliases_backtick
-    assert_invalid_user_agent 'Mozilla/5.0 ``` x'
-  end
-
-  def test_rewrite_aliases_mention
-    assert_invalid_user_agent 'Mozilla/5.0 @someone'
-  end
-
-  def test_rewrite_aliases_html_tag
-    assert_invalid_user_agent 'Mozilla/5.0 <script>'
   end
 
   def test_rewrite_aliases_trailing_newline

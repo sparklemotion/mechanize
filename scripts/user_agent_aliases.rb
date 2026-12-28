@@ -4,14 +4,15 @@ require 'mechanize'
 
 ##
 # Updates the browser User-Agent strings in Mechanize::AGENT_ALIASES
-# (lib/mechanize.rb) to the latest ones shown on WhatIsMyBrowser.com.
+# (lib/mechanize.rb) to the latest ones shown on WhatIsMyBrowser.com. Run it
+# with `rake update_user_agents`.
 
 module UserAgentAliases
   URL = 'https://www.whatismybrowser.com/guides/the-latest-user-agent'
   DEFAULT_PATH = File.expand_path('../lib/mechanize.rb', __dir__)
 
   # Only the characters real User-Agent strings use, so that a string cannot
-  # break out of the Ruby string literal or the pull request body.
+  # break out of the Ruby string literal.
   VALID_USER_AGENT = %r{\AMozilla/5\.0 [A-Za-z0-9 ().,:;_/-]+\z}.freeze
 
   # alias name => [page, heading above the table, text the wanted string contains]

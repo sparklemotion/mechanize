@@ -2,6 +2,8 @@
 
 ## next / unreleased
 
+## 2.14.5 / 2026-12-28
+
 ### Security
 
 * A malicious server can no longer stall an application with a small response whose meta refresh value or `Refresh` header makes `Mechanize::Page::MetaRefresh.parse` backtrack. This affected `Mechanize#get` when `follow_meta_refresh` is set, and `Page#meta_refresh` and `Page#inspect` always. A refresh value with several lines is now ignored unless the whole value is a valid refresh. [GHSA-9j95-qqvg-2q73](https://github.com/sparklemotion/mechanize/security/advisories/GHSA-9j95-qqvg-2q73)

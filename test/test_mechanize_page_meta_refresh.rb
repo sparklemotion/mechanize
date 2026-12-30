@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 require 'mechanize/test_case'
+require 'timeout'
 
 class TestMechanizePageMetaRefresh < Mechanize::TestCase
 
@@ -87,6 +88,43 @@ class TestMechanizePageMetaRefresh < Mechanize::TestCase
                  uri.to_s
 
     refute link_self
+  end
+
+  def test_class_parse_quotes_in_url
+    { "'a'"  => "a",
+      "''"   => nil,
+      "'a"   => "'a",
+      "a'"   => "a'",
+      "'a'b" => "'a'b",
+      "'a\"" => "'a%22" }.each do |value, expected|
+      assert_equal ["0", expected, expected.nil?], @MR.parse("0;url=#{value}")
+    end
+  end
+
+  def test_class_parse_surrounding_newlines
+    assert_equal ["0", "/path", false], @MR.parse("\n0;\nurl=/path\n")
+  end
+
+  def test_class_parse_rejects_a_valid_line_among_others
+    assert_nil @MR.parse("other\n0;url=/path")
+    assert_nil @MR.parse("0;url=/path\nother")
+  end
+
+  def test_class_parse_takes_linear_time
+    size = 100_000
+
+    ["\n" * 300 + "1" * 300 + ";url=" + " " * 600 + "x y",
+     "1" * 1000 + ";url=" + " " * 2000 + "x y",
+     "\n" * size + "x",
+     "1" * size + "x",
+     "0" + " " * size + "x",
+     "0;" + " " * size + "x",
+     "0;url" + " " * size + "x",
+     "0;url=" + " " * size + "x y",
+     "0;url='" + "'" * size + " x",
+     "0;url=" + "x" * size + " " * size + "x"].each do |content|
+      Timeout.timeout(1) { assert_nil @MR.parse(content) }
+    end
   end
 
   def test_class_from_node

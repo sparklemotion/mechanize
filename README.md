@@ -55,6 +55,12 @@ bundle exec rake test
 
 See also Mechanize::TestCase to read about the built-in testing infrastructure.
 
+Update the browser User-Agent strings in `Mechanize::AGENT_ALIASES` to the latest versions with:
+
+```
+bundle exec rake update_user_agents
+```
+
 
 ### Security and Vulnerability Reporting
 

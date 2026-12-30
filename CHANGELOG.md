@@ -2,6 +2,10 @@
 
 ## next / unreleased
 
+### Fixed
+
+* Mechanize no longer submits disabled radio buttons and file inputs. (#693) @vikashagarwal
+
 ## 2.14.5 / 2026-12-28
 
 ### Security

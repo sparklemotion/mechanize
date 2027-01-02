@@ -23,7 +23,6 @@ The Mechanize library is used for automating interaction with websites. Mechaniz
   * `net-http-persistent`
   * `nokogiri`
   * `rubyntlm`
-  * `webrick`
   * `webrobots`
 
 

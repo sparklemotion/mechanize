@@ -2,6 +2,10 @@
 
 ## next / unreleased
 
+### Dependencies
+
+* `webrick` is no longer a runtime dependency. If you use `mechanize/test_case`, or relied on Mechanize to load `webrick`, add `webrick` to your own Gemfile. (#672) @Salman464
+
 ## 2.14.5 / 2026-12-28
 
 ### Security

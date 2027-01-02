@@ -753,14 +753,14 @@ class Mechanize::HTTP::Agent
 
       escaped_url = Mechanize::Util.html_unescape(
         url.split(/((?:%[0-9A-Fa-f]{2})+|#)/).each_slice(2).map { |x, y|
-          "#{WEBrick::HTTPUtils.escape(x)}#{y}"
+          "#{Mechanize::Util.url_escape(x)}#{y}"
         }.join('')
       )
 
       begin
         uri = URI.parse(escaped_url)
       rescue
-        uri = URI.parse(WEBrick::HTTPUtils.escape(escaped_url))
+        uri = URI.parse(Mechanize::Util.url_escape(escaped_url))
       end
     end
 

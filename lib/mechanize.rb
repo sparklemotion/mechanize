@@ -9,7 +9,6 @@ require 'openssl'
 require 'pp'
 require 'stringio'
 require 'uri'
-require 'webrick/httputils'
 require 'zlib'
 
 ##

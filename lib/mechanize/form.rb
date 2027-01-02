@@ -701,9 +701,7 @@ class Mechanize::Form
 
     if file.file_data.nil? and file.file_name
       file.file_data = File.binread(file.file_name)
-      file.mime_type =
-        WEBrick::HTTPUtils.mime_type(file.file_name,
-                                     WEBrick::HTTPUtils::DefaultMimeTypes)
+      file.mime_type = Mechanize::Util.mime_type(file.file_name)
     end
 
     if file.mime_type

@@ -3,7 +3,11 @@ require 'mechanize'
 require 'logger'
 require 'tempfile'
 require 'tmpdir'
-require 'webrick'
+begin
+  require 'webrick'
+rescue LoadError
+  raise LoadError, "mechanize/test_case requires webrick: add `gem 'webrick'` to your Gemfile"
+end
 require 'zlib'
 
 require 'rubygems'

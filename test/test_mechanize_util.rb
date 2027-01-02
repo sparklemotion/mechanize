@@ -140,5 +140,19 @@ class TestMechanizeUtil < Mechanize::TestCase
 
     assert_equal expected_params, URI.decode_www_form(query)
   end
-end
 
+  def test_url_escape
+    unsafe = "\x00\x1F \x7F<>\#%\"{}|\\^[]`"
+
+    assert_equal "%00%1F%20%7F%3C%3E%23%25%22%7B%7D%7C%5C%5E%5B%5D%60", @MU.url_escape(unsafe)
+    assert_equal "%E3%83%86", @MU.url_escape("テ")
+    assert_equal "http://example.com/a?b=c&d=e;f", @MU.url_escape("http://example.com/a?b=c&d=e;f")
+  end
+
+  def test_mime_type
+    assert_equal "image/jpeg", @MU.mime_type("photo.JPG")
+    assert_equal "text/html", @MU.mime_type("index.html.en")
+    assert_equal "application/octet-stream", @MU.mime_type("file.unknown")
+    assert_equal "application/octet-stream", @MU.mime_type("no_extension")
+  end
+end
